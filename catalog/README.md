@@ -137,7 +137,7 @@ Taylor Geospatial Engine's mirroring, catalog metadata, and derived coverage sta
 
 The European Space Agency produces the Sentinel-2 Global Mosaics.
 Sinergise Solutions runs mosaic production, and CloudFerro operates the CDSE infrastructure that this copy was made from.
-Each collection has a `canonical` link to the upstream [`sentinel-2-global-mosaics`](https://stac.dataspace.copernicus.eu/v1/collections/sentinel-2-global-mosaics) collection in the CDSE STAC API.
+The `mosaics` collection has a `canonical` link to the upstream [`sentinel-2-global-mosaics`](https://stac.dataspace.copernicus.eu/v1/collections/sentinel-2-global-mosaics) collection in the CDSE STAC API.
 
 The mirrored B02, B03, B04, and B08 files are byte-identical to the source.
 The mirror omits `observations.tif`, `userdata.json`, and the zipped `Product` asset, so this catalog describes four of the seven upstream assets per tile.

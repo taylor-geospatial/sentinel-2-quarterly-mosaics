@@ -56,13 +56,16 @@ Do not estimate either value, because readers use them to validate downloads.
 
 ## The collection overview asset
 
-`mosaics/collection.json` declares one `overview` asset, and it points at the newest quarter's `overview.tif`.
-A collection-level asset names one file, so it names the newest of the 36.
+`mosaics/collection.json` declares one `overview` asset. It points at the newest quarter's `overview.tif`.
+A collection-level asset references one file. That file is the newest of the 36.
 Readers that look only at the collection document find a global raster there.
 A tile server treats it as an ordinary COG and serves the whole world from it.
+Portolan v0.3.0 asks for this asset in PORTO-FMT-067 and PORTO-FMT-070.
 
-Advance it when a new quarter lands.
-Copy the new item's `overview` `type`, `roles`, `proj:code`, `file:size` and `file:checksum`, and name the new quarter in the `title` and the `description`.
+Advance it when the catalog gains a quarter.
+Copy the new item's `overview` `type`, `roles`, `proj:code`, `file:size` and `file:checksum`.
+Copy `start_datetime` and `end_datetime` from the new item's properties, which PORTO-FMT-072 requires on the asset itself.
+Write the new quarter into the `title` and the `description`.
 `tests/test_collection_overview.py` fails until you do.
 Do not add a second `overview-YYYY.Qn` asset for each quarter.
 Each one becomes its own raster candidate downstream, which turns one global endpoint into 36.

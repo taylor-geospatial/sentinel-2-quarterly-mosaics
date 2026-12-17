@@ -108,12 +108,14 @@ The following properties were measured with `gdalinfo` against `quarter=2025.Q4/
 | Mask | `PER_DATASET`, with its own overviews |
 | CRS | `EPSG:3857` |
 
-The internal blocks align to the Web Mercator tile grid, so a tile server reads one block per requested tile from zoom 0 through zoom 9.
+The internal blocks align to the Web Mercator tile grid.
+A tile server reads one block per requested tile, from zoom 0 through zoom 9.
 The mask is 0 where the quarter has no valid observation.
 A reader that ignores the mask shows those pixels black.
 
 The stretch maps 0 to 2500 reflectance units onto 0 to 255 with an exponent of 0.55.
-It is the same fixed stretch in every quarter, so a transition between quarters shows a change in the scene rather than a change in the stretch.
+The stretch is fixed, and it is identical in all 36 quarters.
+A transition between quarters then shows a change in the scene alone.
 
 ## Item index
 
