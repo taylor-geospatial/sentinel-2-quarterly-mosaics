@@ -17,6 +17,7 @@ TESTS = [
     "test_link_contract.py",
     "test_overview_gdal.py",
     "test_links.py",
+    "test_collection_overview.py",
     "test_publish.py",
     "test_upload_data.py",
     "test_stac_valid.py",

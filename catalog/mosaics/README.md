@@ -85,6 +85,36 @@ It omits the following assets:
 The collection's `item_assets` describes only the four mirrored bands.
 Observation counts require the original product from CDSE.
 
+## Browse layer
+
+Each quarter has a global browse COG at `quarter=YYYY.Qn/overview.tif`, declared as the `overview` asset on that quarter's partition item.
+The collection declares the newest quarter's copy as its own `overview` asset, so a reader that opens only [collection.json](collection.json) finds one global raster.
+
+A browse COG is a natural-color render of that quarter, not reflectance data.
+Use the band COGs for measurement and the browse COG for display.
+
+The following properties were measured with `gdalinfo` against `quarter=2025.Q4/overview.tif` on 2026-12-17:
+
+| Property | Value |
+|---|---|
+| Layout | `COG` |
+| Size | 131072 × 113920 |
+| Pixel size | 305.748 m |
+| Data type | `Byte`, three bands, red, green, blue |
+| Compression | `YCbCr JPEG`, quality 85 |
+| Block size | 256 × 256 |
+| Tiling scheme | `GoogleMapsCompatible`, zoom level 9 |
+| Overviews | 9 levels, 65536 × 56960 down to 256 × 223 |
+| Mask | `PER_DATASET`, with its own overviews |
+| CRS | `EPSG:3857` |
+
+The internal blocks align to the Web Mercator tile grid, so a tile server reads one block per requested tile from zoom 0 through zoom 9.
+The mask is 0 where the quarter has no valid observation.
+A reader that ignores the mask shows those pixels black.
+
+The stretch maps 0 to 2500 reflectance units onto 0 to 255 with an exponent of 0.55.
+It is the same fixed stretch in every quarter, so a transition between quarters shows a change in the scene rather than a change in the stretch.
+
 ## Item index
 
 On 2026-11-04 the collection had 36 partitions, one per quarter from 2017 Q1 through 2025 Q4, with 1,017,575 item-index rows in total.
