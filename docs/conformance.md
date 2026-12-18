@@ -31,7 +31,7 @@ Read the new rules and update both bounds when moving past 0.4.
 
 There are no accepted deviations.
 `ACCEPTED` in `tests/test_conformance.py` remains empty.
-The validator workarounds below do not add accepted catalog deviations.
+The catalog carries no validator workarounds.
 
 ## Coverage derivatives
 
@@ -111,31 +111,3 @@ When accepting a deviation, add a row and a section explaining it, using this fo
 Add the same rule ID to ACCEPTED in tests/test_conformance.py.
 Both changes are required.
 -->
-
-## Validator workarounds
-
-### stac-check dialect error
-
-`tests/test_stac_valid.py` exempts this stac-check failure:
-
-```
-'list' object has no attribute 'get'
-[Schema: https://schemas.portolan-sdi.org/portolan/vX.Y.Z/schema.json]. Error in Extensions.
-```
-
-The Portolan schema uses valid draft-07 syntax, which rashid validates successfully.
-The underlying `stac-validator` library uses the JSON Schema 2020-12 dialect and ignores the declared `$schema`.
-It crashes on the draft-07 tuple form of `items` in `valid_bbox`, whose meaning differs under 2020-12.
-The issue is tracked in [stac-check#159](https://github.com/stac-utils/stac-check/issues/159) and [portolan-spec#157](https://github.com/portolan-sdi/portolan-spec/issues/157).
-
-The exemption applies only to the exact message above when the failing schema is a Portolan profile schema.
-Other stac-check errors fail the build.
-The check prints how many objects received the exemption.
-
-The check also fails when stac-check stops reporting this crash for a collection or item declaring the profile schema.
-That failure requests removal of the exemption and this section.
-CI installs stac-check without a version pin so an upstream fix triggers this check.
-
-If stac-check is absent, the check fails and prints the install command.
-Unlike the rashid check, it asserts no named stac-check rules and sets no version floor.
-A version pin would retain the workaround after an upstream fix.

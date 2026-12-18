@@ -54,6 +54,22 @@ Leave `file:size` and `file:checksum` out of an asset entry until its bytes are 
 Let `portolan check --fix` fill them once the bytes exist.
 Do not estimate either value, because readers use them to validate downloads.
 
+## The collection overview asset
+
+`mosaics/collection.json` declares one `overview` asset. It points at the newest quarter's `overview.tif`.
+A collection-level asset references one file. That file is the newest of the 36.
+Readers that look only at the collection document find a global raster there.
+A tile server treats it as an ordinary COG and serves the whole world from it.
+Portolan v0.3.0 asks for this asset in PORTO-FMT-067 and PORTO-FMT-070.
+
+Advance it when the catalog gains a quarter.
+Copy the new item's `overview` `type`, `roles`, `proj:code`, `file:size` and `file:checksum`.
+Copy `start_datetime` and `end_datetime` from the new item's properties, which PORTO-FMT-072 requires on the asset itself.
+Write the new quarter into the `title` and the `description`.
+`tests/test_collection_overview.py` fails until you do.
+Do not add a second `overview-YYYY.Qn` asset for each quarter.
+Each one becomes its own raster candidate downstream, which turns one global endpoint into 36.
+
 ## Checks
 
 Run the development checks in [README.md](README.md#development) before handing off changes.

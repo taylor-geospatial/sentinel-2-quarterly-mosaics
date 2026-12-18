@@ -43,6 +43,7 @@
     90
   ],
   "properties": {
+    "title": "2019 Q1 partition",
     "datetime": "2019-01-01T00:00:00Z",
     "start_datetime": "2019-01-01T00:00:00Z",
     "end_datetime": "2019-03-31T23:59:59Z",

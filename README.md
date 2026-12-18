@@ -26,7 +26,7 @@ CI_LIGHT=1 python tests/run_all.py
 ```
 
 Leave `CI_LIGHT` unset when the referenced data files are present locally to run the full link check.
-The [conformance notes](docs/conformance.md) explain the metadata-only checks and validator exceptions.
+The [conformance notes](docs/conformance.md) explain the metadata-only checks and the validator versions.
 For imagery processing and backfills, use the [RAILS setup and job instructions](tools/rails/README.md).
 
 ## Publish

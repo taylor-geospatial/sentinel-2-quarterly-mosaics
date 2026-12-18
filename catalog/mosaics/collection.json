@@ -228,6 +228,21 @@
     }
   },
   "assets": {
+    "overview": {
+      "href": "./quarter=2025.Q4/overview.tif",
+      "type": "image/tiff; application=geotiff; profile=cloud-optimized",
+      "title": "Browse mosaic, 2025 Q4",
+      "roles": [
+        "overview",
+        "visual"
+      ],
+      "description": "The collection's browse layer: the global overview COG of the newest published quarter, 2025 Q4. It is the same file the `2025.Q4` partition item declares, declared again here so a client that reads only the collection document finds one global raster to render. A tile server reads it as a single COG and serves zoom 0 to zoom 9 worldwide. Each earlier quarter declares its own `overview.tif` on its partition item; read that item to render a different quarter. The pixels are RGB, JPEG quality 85 with an internal transparency mask, on the EPSG:3857 grid at zoom 9 (305.75 m per pixel), in 256-pixel internal blocks aligned to the Web Mercator tile grid, with a full overview pyramid. Composited from the published B04, B03 and B02 COGs, stretched 0..2500 reflectance units to 0..255 with exponent 0.55. The mask is 0 where the quarter has no valid observation; a reader that ignores masks shows those pixels black.",
+      "proj:code": "EPSG:3857",
+      "start_datetime": "2025-10-01T00:00:00Z",
+      "end_datetime": "2025-12-31T23:59:59Z",
+      "file:size": 1535288757,
+      "file:checksum": "1220b08a8ca985b417912fe0e29227db5e841d099782fc4370bfa9c6a14a69ef1434"
+    },
     "thumbnail": {
       "href": "./thumbnail.webp",
       "type": "image/webp",
