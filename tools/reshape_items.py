@@ -24,7 +24,8 @@ So this reads one published partition, casts it into the current
 `build_quarter.py` uses -- the same sort key, row-group size, codec,
 footer stamp and `gpio check all` gate. Once every quarter has been
 through it, this tool has no remaining use and should be deleted rather
-than kept as a permanent second writer.
+than kept as a permanent second writer. Deleting it also means dropping
+check 6 of `tests/test_items_schema.py`, which imports it.
 
 Run (the source may be a URL or a local path):
 
@@ -110,6 +111,60 @@ def select_list(source_columns: set[str]) -> str:
     return ",\n           ".join(items)
 
 
+def check_source(con, source: str, quarter: str) -> None:
+    """Refuse a source that is not the quarter asked for, or not uniform.
+
+    Two things can go wrong silently and neither is caught downstream.
+
+    A transposed `--quarter` while converting 36 partitions would publish
+    one quarter's rows under another quarter's path: the rows keep their
+    own `_quarter`, but the physical `quarter` column is re-materialised
+    from the output directory name, so the file would disagree with
+    itself and `gpio check all` would not care.
+
+    And `from_json` is forgiving in the wrong direction: a band absent
+    from the JSON yields a wholly NULL struct for that band, and a field
+    the structure does not name is dropped, both without an error. The
+    build path refuses an unknown field (`schema._asset_struct`); this is
+    the equivalent for the reshape path, checked against the source
+    before anything is written.
+    """
+    quarters = [
+        r[0]
+        for r in con.execute(
+            f"SELECT DISTINCT _quarter FROM read_parquet('{source}') ORDER BY 1"
+        ).fetchall()
+    ]
+    if quarters != [quarter]:
+        sys.exit(
+            f"--quarter says {quarter}, but the source holds "
+            f"{', '.join(quarters) or 'no quarter'}. Writing it to "
+            f"quarter={quarter}/ would publish rows under the wrong "
+            f"quarter, with the quarter column disagreeing with _quarter."
+        )
+    expected = sorted(schema.ASSET_FIELDS)
+    want = "[" + ", ".join(f"'{field}'" for field in expected) + "]::VARCHAR[]"
+    filters = ",\n               ".join(
+        "count(*) FILTER (WHERE list_sort(json_keys(assets, '$." + band + "')) "
+        "IS DISTINCT FROM " + want + ")"
+        for band in schema.BANDS
+    )
+    bad = con.execute(f"""
+        SELECT {filters}
+        FROM read_parquet('{source}')
+    """).fetchone()
+    wrong = {band: n for band, n in zip(schema.BANDS, bad, strict=True) if n}
+    if wrong:
+        sys.exit(
+            "the source's assets do not carry exactly "
+            f"{', '.join(expected)}: "
+            + "; ".join(f"{band}: {n:,} row(s) differ" for band, n in wrong.items())
+            + ". Reshaping would null a missing band and drop an extra "
+            "field, both without an error. Reconcile schema.ASSET_FIELDS "
+            "with the data first."
+        )
+
+
 def stage(con, source: str, staged: Path) -> int:
     """Source partition -> a staged parquet in the current schema."""
     cols = {
@@ -118,6 +173,16 @@ def stage(con, source: str, staged: Path) -> int:
             f"DESCRIBE SELECT * FROM read_parquet('{source}')"
         ).fetchall()
     }
+    dropped = sorted(cols - {name for name, _t, _d in schema.COLUMNS})
+    if dropped:
+        # Not fatal: `quarter` duplicates `_quarter` and gpio
+        # re-materialises it from the output directory name, so it comes
+        # back. Said out loud because the asymmetry with the exit below
+        # is otherwise invisible.
+        build_quarter.say(
+            f"note: the source carries {', '.join(dropped)}, which "
+            f"schema.COLUMNS does not name"
+        )
     staged.unlink(missing_ok=True)
     con.execute(f"""
         COPY (
@@ -135,19 +200,26 @@ def verify(con, final: Path, expected_rows: int) -> None:
     readable GeoParquet, so the gate is that the two struct fields can be
     reached by name and that no row was lost.
     """
-    rows, bad_bbox, bad_href = con.execute(f"""
+    band_filters = ",\n               ".join(
+        f"count(*) FILTER (WHERE assets.{band}.href IS NULL)" for band in schema.BANDS
+    )
+    counts = con.execute(f"""
         SELECT count(*),
                count(*) FILTER (WHERE bbox.xmin IS NULL),
-               count(*) FILTER (WHERE assets.B04.href IS NULL)
+               {band_filters}
         FROM read_parquet('{final}')
     """).fetchone()
+    rows, bad_bbox = counts[0], counts[1]
     problems = []
     if rows != expected_rows:
         problems.append(f"{expected_rows:,} rows in, {rows:,} rows out")
     if bad_bbox:
         problems.append(f"{bad_bbox:,} row(s) with no bbox.xmin")
-    if bad_href:
-        problems.append(f"{bad_href:,} row(s) with no assets.B04.href")
+    # Every band, not just one: a wholly NULL struct for B02 would sail
+    # past a check that only ever asks about B04.
+    for band, bad in zip(schema.BANDS, counts[2:], strict=True):
+        if bad:
+            problems.append(f"{bad:,} row(s) with no assets.{band}.href")
     keys = {
         r[0]
         for r in con.execute(
@@ -203,14 +275,21 @@ def main(argv: list[str] | None = None) -> int:
     con.execute("SET TimeZone='UTC';")
     con.execute(f"SET memory_limit='{a.memory}';")
     try:
+        check_source(con, a.source, a.quarter)
         t0 = time.monotonic()
         rows = stage(con, a.source, staged)
         build_quarter.say(
             f"{part}: staged {rows:,} row(s) in the current schema, "
             f"{time.monotonic() - t0:,.1f}s"
         )
-        build_quarter.sort_and_check(con, staged, final, a.memory, collection)
-        verify(con, final, rows)
+        build_quarter.sort_and_check(
+            con,
+            staged,
+            final,
+            a.memory,
+            collection,
+            verify=lambda path: verify(con, path, rows),
+        )
         build_quarter.summarise(con, final)
     finally:
         staged.unlink(missing_ok=True)

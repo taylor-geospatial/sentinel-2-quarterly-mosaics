@@ -101,6 +101,55 @@ check(
     "stamp_collection(tmp, collection" in source,
     "stamp_collection is defined but never called in the write path",
 )
+# The path it stamps has to be a file that exists. The first version of
+# this resolved it under --out, which is the DATA staging tree: the
+# catalog and the data are kept apart on purpose, so nothing ever writes
+# a collection.json there and every new quarter would have hard-exited on
+# stamp_collection's own guard. Grepping for the call does not catch
+# that; resolving the default does.
+default = build_quarter.collection_path(None)
+check(
+    default.is_file(),
+    f"build_quarter's default collection is {default}, which is not a "
+    f"file, so stamp_collection would exit on every new quarter",
+)
+check(
+    build_quarter.collection_path("/tmp/elsewhere.json") == Path("/tmp/elsewhere.json"),
+    "--collection does not override the default",
+)
+
+# The reshape must verify BEFORE the file is published, not after: a
+# check that runs past os.replace cannot stop a bad file going live, and
+# the resume guard then skips rebuilding it.
+reshape_source = (ROOT / "tools" / "reshape_items.py").read_text()
+check(
+    "verify=lambda path: verify(con, path, rows)" in reshape_source,
+    "reshape_items no longer passes verify into sort_and_check, so it "
+    "runs after os.replace and cannot prevent a bad publish",
+)
+check(
+    "verify(tmp)" in source
+    and source.index("verify(tmp)") < source.index("os.replace(tmp, final)"),
+    "sort_and_check must run the caller's verify on the temp file "
+    "before it replaces the published one",
+)
+
+# The reshape must refuse a source that is not the quarter asked for.
+check(
+    hasattr(reshape_items, "check_source"),
+    "reshape_items has no check_source, so a transposed --quarter "
+    "publishes one quarter's rows under another quarter's path",
+)
+
+# verify() must probe every band. Only ever asking about B04 lets a
+# wholly NULL struct for B02 pass as verified.
+check(
+    "for band in schema.BANDS" in reshape_source
+    and "assets.{band}.href IS NULL" in reshape_source,
+    "reshape verify must build its NULL-href filter over every band, not "
+    "name one: a wholly NULL struct for B02 passes a check that only "
+    "ever asks about B04",
+)
 
 # 5. Every column has an Arrow spelling. table_columns() raises otherwise,
 #    which is what keeps the collection's table:columns honest.
