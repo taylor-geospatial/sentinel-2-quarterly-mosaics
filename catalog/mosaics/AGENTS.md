@@ -148,8 +148,8 @@ Use the original CDSE product when observation counts are needed.
 
 MGRS zones 01 and 60 lie on either side of 180°.
 In 2024 Q2, 125 of 28,272 tiles crossed the antimeridian.
-Their geometry is a MultiPolygon split at 180°, and their `bbox` has `west > east`, as specified by RFC 7946 for antimeridian-crossing bounds.
+Their geometry is a MultiPolygon split at 180°, and their `bbox` has `xmin > xmax`, as specified by RFC 7946 for antimeridian-crossing bounds.
 
-The filter `bbox[0] < x AND x < bbox[2]` excludes those 125 tiles.
+The filter `bbox.xmin < x AND x < bbox.xmax` excludes those 125 tiles.
 A check requiring `west <= east` rejects their bounds.
 Handle longitude wrapping explicitly, or document the exclusion of zones 01 and 60.

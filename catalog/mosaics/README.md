@@ -126,6 +126,11 @@ The `_subtile` field orders mosaic tiles sharing an MGRS cell, since `datetime` 
 The column definitions appear under `table:columns` in [collection.json](collection.json) and are generated from `tools/schema.py` in the source repository.
 The writer uses the same definitions when casting columns.
 
+Each file is [stac-geoparquet](https://stac-geoparquet.org/): every row is a STAC Item, `bbox` is a struct of `xmin`, `ymin`, `xmax` and `ymax`, `assets` is a struct with one entry per band, and the file's own footer carries this Collection under the `stac-geoparquet` key.
+Read a band with `assets.B04.href`, and a bound with `bbox.xmin`.
+The four `{band}_href` columns remain as a shorthand for the common case of opening one band.
+Files published before 2026-12-29 carried `bbox` as a four-item list and `assets` as a JSON string; a query written against that shape needs the two forms above instead.
+
 The per-quarter transfer manifests use `manifest/manifest_{year}_{Qn}.parquet`.
 The [agent guide](AGENTS.md) provides queries tested against those files.
 

@@ -380,13 +380,18 @@
     },
     {
       "name": "assets",
-      "type": "string",
-      "description": "The item's whole `assets` object as a JSON string, verbatim. Parse it with `json_extract` in DuckDB or `JSON.parse` in a browser. It carries `file:size`, `proj:transform` and `proj:shape` per band."
+      "type": "struct<B02: struct<href: string, type: string, title: string, roles: list<string>, file:size: int64, proj:shape: list<int64>, proj:transform: list<double>>, B03: struct<href: string, type: string, title: string, roles: list<string>, file:size: int64, proj:shape: list<int64>, proj:transform: list<double>>, B04: struct<href: string, type: string, title: string, roles: list<string>, file:size: int64, proj:shape: list<int64>, proj:transform: list<double>>, B08: struct<href: string, type: string, title: string, roles: list<string>, file:size: int64, proj:shape: list<int64>, proj:transform: list<double>>>",
+      "description": "The item's `assets` object, one struct per band, each carrying href, type, title, roles, `file:size`, `proj:shape` and `proj:transform`. Read a band with `assets.B04.href`; no JSON parse. The four `{band}_href` columns above stay as a convenience for the common case of opening one band."
     },
     {
       "name": "links",
       "type": "list<struct<href: string, rel: string, title: string, type: string>>",
       "description": "The item's links, reduced to href, rel, title and type. `derived_from` points at the CDSE item this tile mirrors."
+    },
+    {
+      "name": "stac_extensions",
+      "type": "list<string>",
+      "description": "The extension schema URIs every item in this collection declares. Required by stac-geoparquet, and constant across the file, so it costs almost nothing under run-length encoding."
     },
     {
       "name": "collection",
@@ -395,8 +400,8 @@
     },
     {
       "name": "bbox",
-      "type": "list<double>",
-      "description": "The item bbox in EPSG:4326, `[west, south, east, north]`. A tile that crosses the antimeridian has `west > east`, per RFC 7946."
+      "type": "struct<xmin: double, ymin: double, xmax: double, ymax: double>",
+      "description": "The item bbox in EPSG:4326, as the struct stac-geoparquet requires: `xmin`, `ymin`, `xmax`, `ymax`. A tile that crosses the antimeridian has `xmin > xmax`, per RFC 7946, so a reader must not assume the interval is ordered."
     },
     {
       "name": "geometry",

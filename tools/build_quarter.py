@@ -52,6 +52,11 @@ import schema  # noqa: E402
 # DuckDB's ceiling while it stages, and the budget handed to gpio. The
 # two never hold memory at the same time: the limit drops for the
 # duration of the gpio run and is restored afterwards.
+# The footer's declared stac-geoparquet version. 1.1.0 deprecates the
+# singular `collection` key in favour of the `collections` map, so a new
+# file has no reason to declare the older one.
+STAC_GEOPARQUET_VERSION = "1.1.0"
+
 DEFAULT_MEMORY = "8GB"
 GPIO_HANDOFF = "1GB"
 # The NDJSON lines carry a whole assets object and a densified footprint;
@@ -80,8 +85,45 @@ def stage(con, ndjson: Path, staged: Path) -> int:
     return con.execute(f"SELECT count(*) FROM read_parquet('{staged}')").fetchone()[0]
 
 
-def sort_and_check(con, staged: Path, final: Path, memory: str) -> None:
-    """The ordered GeoParquet 2.0 write, its gate, then its name."""
+def stamp_collection(tmp: Path, collection: Path, part: str) -> None:
+    """Write the `stac-geoparquet` footer key, carrying the Collection.
+
+    A stac-geoparquet file must declare itself in its own footer, and the
+    validator treats the absent key as an error, not a warning. gpio
+    patches the footer alone -- every page below it is copied verbatim --
+    so this runs after the sort and changes neither the row order nor the
+    compression the step above chose.
+    """
+    if not collection.is_file():
+        sys.exit(
+            f"{collection}: not there, so the footer cannot carry the "
+            f"Collection. {part} would be written without the "
+            f"stac-geoparquet key, which is not a conformant mirror."
+        )
+    r = subprocess.run(
+        [
+            "gpio",
+            "add",
+            "stac-metadata",
+            str(tmp),
+            "--collection",
+            str(collection),
+            "--stac-geoparquet-version",
+            STAC_GEOPARQUET_VERSION,
+        ],
+        capture_output=True,
+        text=True,
+    )
+    if r.returncode != 0:
+        print(r.stdout[-2000:], r.stderr[-2000:], file=sys.stderr)
+        sys.exit(f"gpio add stac-metadata failed for {part}")
+    say(f"{part}: stac-geoparquet {STAC_GEOPARQUET_VERSION} footer written")
+
+
+def sort_and_check(
+    con, staged: Path, final: Path, memory: str, collection: Path
+) -> None:
+    """The ordered GeoParquet 2.0 write, its footer, its gate, then its name."""
     tmp = final.with_name(f".{final.stem}.tmp.parquet")
     tmp.unlink(missing_ok=True)
     try:
@@ -114,6 +156,8 @@ def sort_and_check(con, staged: Path, final: Path, memory: str) -> None:
             f"{schema.ZSTD_LEVEL}, {tmp.stat().st_size / 1e6:,.1f} MB, "
             f"{time.monotonic() - t0:,.1f}s"
         )
+
+        stamp_collection(tmp, collection, final.parent.name)
 
         t0 = time.monotonic()
         chk = subprocess.run(
@@ -205,7 +249,8 @@ def main(argv: list[str] | None = None) -> int:
             f"{staged.stat().st_size / 1e6:,.1f} MB, "
             f"{time.monotonic() - t0:,.1f}s"
         )
-        sort_and_check(con, staged, final, a.memory)
+        collection = Path(a.out) / schema.COLLECTION / "collection.json"
+        sort_and_check(con, staged, final, a.memory, collection)
         summarise(con, final)
     finally:
         staged.unlink(missing_ok=True)

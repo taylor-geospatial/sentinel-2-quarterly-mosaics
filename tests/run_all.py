@@ -20,6 +20,7 @@ TESTS = [
     "test_collection_overview.py",
     "test_publish.py",
     "test_upload_data.py",
+    "test_items_schema.py",
     "test_stac_valid.py",
     "test_conformance.py",
 ]
