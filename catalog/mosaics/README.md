@@ -131,7 +131,7 @@ Every row is one SpatioTemporal Asset Catalog (STAC) Item.
 `bbox` is a struct of `xmin`, `ymin`, `xmax` and `ymax`.
 `assets` is a struct with one entry per band.
 The file's own footer holds this Collection under the `stac-geoparquet` key.
-A reader that has the file therefore also has the Collection.
+A reader that has the file also has the Collection.
 Read a band with `assets.B04.href`, and a bound with `bbox.xmin`.
 The four `{band}_href` columns remain as a shorthand for opening one band.
 Files published before 2026-12-29 used a four-item list for `bbox` and a JSON string for `assets`.
