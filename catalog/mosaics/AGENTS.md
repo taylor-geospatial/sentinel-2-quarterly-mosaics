@@ -119,9 +119,10 @@ Rows in each quarter's index are sorted by `_tile`, `datetime`, and `_subtile`.
 The collection's `partition:glob` and `table:columns` describe the paths and columns.
 Check the collection's registered partitions before selecting a quarter.
 
-The collection's `items` asset names one quarter's index, the newest. An asset names one file, so
-it cannot name all 36. Read another quarter by substituting its label for the `quarter=` segment
-of the href. `cube:dimensions.time.values` lists the 36 labels in calendar order.
+The collection's `items` asset points at one quarter's index, the newest. An asset references one
+file, so one asset cannot cover all 36. Read another quarter by substituting its label for the
+`quarter=` segment of the href. `cube:dimensions.time.values` lists the 36 labels in calendar
+order.
 
 ```sql
 -- the href the collection registers. 29,738 rows on 2026-12-31, read in 2.9 s
