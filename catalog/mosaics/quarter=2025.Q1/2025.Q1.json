@@ -63,8 +63,8 @@
       ],
       "description": "One row per mosaic tile of the quarter: 29,919 rows, sorted by `_tile`, then `datetime`, then `_subtile`, so one tile's history is a contiguous run. Columns are documented on the collection's `table:columns`.",
       "table:row_count": 29919,
-      "file:size": 5610248,
-      "file:checksum": "12201ffde06578c0ad73499bf73d2a5ec5aa985cc9f6f7ab2261b9fdcaa985886230"
+      "file:size": 5244034,
+      "file:checksum": "1220f0bea7839cc17900c2400228615fe4f9c1628cc8a835181b7177e66c1a59ed9a"
     },
     "overview": {
       "href": "./overview.tif",
