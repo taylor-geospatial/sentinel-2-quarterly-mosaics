@@ -47,6 +47,56 @@ def published_quarters() -> list[str]:
     return sorted(found)
 
 
+# The three bands the overview compositor combines, and the renders that must
+# use its stretch.
+VISIBLE_RENDERS = {"red": "B04", "green": "B03", "blue": "B02"}
+
+
+def compositor_stretch_max() -> int | None:
+    """`STRETCH_MAX` from `tools/overview_gdal.py`, or None when absent.
+
+    The gate reads the compositor rather than a copy of its value, so the two
+    cannot drift apart silently.
+    """
+    source = (ROOT / "tools" / "overview_gdal.py").read_text()
+    for line in source.splitlines():
+        if line.startswith("STRETCH_MAX"):
+            return int(line.split("=")[1].split("#")[0].strip())
+    return None
+
+
+def check_stretch(collection: dict, errors: list[str]) -> None:
+    """The visible renders use the stretch the overview was built with.
+
+    `tools/overview_gdal.py` composites B04, B03 and B02 into each quarter's
+    `overview.tif`, and a tile service serves that file below the handoff zoom.
+    Above the handoff it reads the per-tile band COGs and applies these
+    renders. A render that stretches to a different maximum makes the same
+    pixels change brightness when a reader crosses the handoff zoom.
+    """
+    stretch = compositor_stretch_max()
+    if stretch is None:
+        errors.append(
+            "tools/overview_gdal.py: no STRETCH_MAX found, so the gate cannot "
+            "check the renders against the overview"
+        )
+        return
+    for name, band in VISIBLE_RENDERS.items():
+        render = collection.get("renders", {}).get(name)
+        if render is None:
+            errors.append(
+                f"catalog/mosaics/collection.json: no {name!r} render for the visible band {band}"
+            )
+            continue
+        if render.get("rescale") != [[0, stretch]]:
+            errors.append(
+                f"catalog/mosaics/collection.json: render {name!r} rescales to "
+                f"{render.get('rescale')!r} and tools/overview_gdal.py composites the "
+                f"overview with STRETCH_MAX {stretch}. The same pixels would change "
+                f"brightness at the handoff zoom."
+            )
+
+
 def check(errors: list[str]) -> None:
     quarters = published_quarters()
     if not quarters:
@@ -116,6 +166,8 @@ def check(errors: list[str]) -> None:
                 f"{dimension.get('extent')!r} and the collection extent is {interval!r}. "
                 "The two describe one span of time."
             )
+
+    check_stretch(collection, errors)
 
     renders = collection.get("renders", {})
     if not renders:
