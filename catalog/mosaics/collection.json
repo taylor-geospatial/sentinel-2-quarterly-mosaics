@@ -2,16 +2,18 @@
   "type": "Collection",
   "stac_version": "1.1.0",
   "stac_extensions": [
-    "https://schemas.portolan-sdi.org/portolan/v0.3.0/schema.json",
     "https://schemas.portolan-sdi.org/incubating/partition/v1.0.0/schema.json",
+    "https://schemas.portolan-sdi.org/portolan/v0.3.0/schema.json",
+    "https://stac-extensions.github.io/datacube/v2.3.0/schema.json",
     "https://stac-extensions.github.io/eo/v2.0.0/schema.json",
-    "https://stac-extensions.github.io/projection/v2.0.0/schema.json",
-    "https://stac-extensions.github.io/product/v0.1.0/schema.json",
-    "https://stac-extensions.github.io/processing/v1.2.0/schema.json",
-    "https://stac-extensions.github.io/scientific/v1.0.0/schema.json",
-    "https://stac-extensions.github.io/table/v1.2.0/schema.json",
     "https://stac-extensions.github.io/file/v2.1.0/schema.json",
-    "https://stac-extensions.github.io/storage/v2.0.0/schema.json"
+    "https://stac-extensions.github.io/processing/v1.2.0/schema.json",
+    "https://stac-extensions.github.io/product/v0.1.0/schema.json",
+    "https://stac-extensions.github.io/projection/v2.0.0/schema.json",
+    "https://stac-extensions.github.io/render/v2.0.0/schema.json",
+    "https://stac-extensions.github.io/scientific/v1.0.0/schema.json",
+    "https://stac-extensions.github.io/storage/v2.0.0/schema.json",
+    "https://stac-extensions.github.io/table/v1.2.0/schema.json"
   ],
   "id": "mosaics",
   "title": "Quarterly cloudless mosaic tiles",
@@ -253,6 +255,18 @@
       "file:size": 126852,
       "file:checksum": "1220ad9a492ad97beac085e4ddf768016ade0732c9b3a2dcab47435ecbcd1b53961e",
       "description": "Rendered from the published B04, B03 and B02 COGs of tile 31UFU_0_0 for 2024 Q2, read at the 1251 x 1251 overview level, scaled by 0.0001 and stretched between the 2nd and 98th percentile of each band. The Dutch coast, the IJsselmeer and the Afsluitdijk."
+    },
+    "items": {
+      "href": "./quarter=2025.Q4/items.parquet",
+      "type": "application/vnd.apache.parquet",
+      "title": "Item index, 2025 Q4",
+      "description": "The collection's item index for the newest quarter. An asset names one file, so this names the `2025.Q4` partition rather than a merged table over all 36. The `time` dimension in `cube:dimensions` lists every quarter, and a reader substitutes one of its values for the `quarter=2025.Q4` segment of this href to read another quarter's index. `partition:glob` matches all 36 files for a reader that can list the bucket. On 2026-12-31 this file held 29,738 of the collection's 1,017,575 item rows.",
+      "roles": [
+        "collection-mirror"
+      ],
+      "table:row_count": 29738,
+      "file:size": 5177240,
+      "file:checksum": "1220699b7c1958712d1253285ea8164c4aa314a04bccfb78ddcad321f7db7792b5b9"
     }
   },
   "partition:scheme": "hive",
@@ -674,5 +688,104 @@
       "type": "application/geo+json",
       "title": "2025 Q4 partition"
     }
-  ]
+  ],
+  "cube:dimensions": {
+    "time": {
+      "type": "temporal",
+      "description": "The quarterly mosaic axis. Each value names one `quarter` partition, written `YYYY.Qn`. The value is the label of a hive directory under this collection, and the segment a reader substitutes into the `items` asset href to read that quarter's index. The values are in calendar order, oldest first.",
+      "extent": [
+        "2017-01-01T00:00:00Z",
+        "2025-12-31T23:59:59Z"
+      ],
+      "step": "P3M",
+      "values": [
+        "2017.Q1",
+        "2017.Q2",
+        "2017.Q3",
+        "2017.Q4",
+        "2018.Q1",
+        "2018.Q2",
+        "2018.Q3",
+        "2018.Q4",
+        "2019.Q1",
+        "2019.Q2",
+        "2019.Q3",
+        "2019.Q4",
+        "2020.Q1",
+        "2020.Q2",
+        "2020.Q3",
+        "2020.Q4",
+        "2021.Q1",
+        "2021.Q2",
+        "2021.Q3",
+        "2021.Q4",
+        "2022.Q1",
+        "2022.Q2",
+        "2022.Q3",
+        "2022.Q4",
+        "2023.Q1",
+        "2023.Q2",
+        "2023.Q3",
+        "2023.Q4",
+        "2024.Q1",
+        "2024.Q2",
+        "2024.Q3",
+        "2024.Q4",
+        "2025.Q1",
+        "2025.Q2",
+        "2025.Q3",
+        "2025.Q4"
+      ]
+    }
+  },
+  "renders": {
+    "red": {
+      "assets": [
+        "B04"
+      ],
+      "title": "Red (B04)",
+      "rescale": [
+        [
+          0,
+          3000
+        ]
+      ]
+    },
+    "green": {
+      "assets": [
+        "B03"
+      ],
+      "title": "Green (B03)",
+      "rescale": [
+        [
+          0,
+          3000
+        ]
+      ]
+    },
+    "blue": {
+      "assets": [
+        "B02"
+      ],
+      "title": "Blue (B02)",
+      "rescale": [
+        [
+          0,
+          3000
+        ]
+      ]
+    },
+    "nir": {
+      "assets": [
+        "B08"
+      ],
+      "title": "Near-infrared (B08)",
+      "rescale": [
+        [
+          0,
+          5000
+        ]
+      ]
+    }
+  }
 }

@@ -29,9 +29,49 @@ Read the new rules and update both bounds when moving past 0.4.
 
 ## Accepted deviations
 
-There are no accepted deviations.
-`ACCEPTED` in `tests/test_conformance.py` remains empty.
-The catalog carries no validator workarounds.
+`ACCEPTED` in `tests/test_conformance.py` remains empty, and the conformance gate carries no
+validator workarounds.
+
+One deviation stands outside that gate, and this section records it because the gate cannot.
+
+### The `items` asset claims a role its file does not satisfy (`PTL-DAT-016`)
+
+`mosaics/collection.json` registers `assets.items` with the role `collection-mirror`, and that
+role is wrong by a strict reading of `PORTO-FMT-042`.
+
+`PORTO-FMT-042` is a MUST. An item mirror "MUST exactly reproduce the collection's items at
+publication time: one row per item". This collection's items are the 36 quarter documents, with
+ids `2017.Q1` through `2025.Q4`. The registered file holds 29,738 rows whose ids name mosaic
+tiles, such as `Sentinel-2_mosaic_2025_Q4_31UFU_0_0`. The two sets of ids share no member. A
+full `rashid check catalog/` over the published bytes reports `PTL-DAT-016` twice, at error
+severity.
+
+No other shape avoids it:
+
+- A merged root file fails the same check. It holds 1,017,575 rows against 36 items.
+- Dropping the role does not help. `is_mirror_asset` matches the basename `items.parquet` as
+  well as the role.
+- A glob href reaches no bytes at all. Measured on 2026-12-31: a `collection-mirror` asset with
+  the href `./quarter=*/items.parquet`, a `file:size` of 9999999 and a bogus checksum reports
+  zero errors, because the reader finds no file and every byte check returns early.
+
+The role earns its place because a tile service resolves a collection's item table by it. With
+the role, the `cube:dimensions` time axis and the published 36 partitions, the service builds one
+mosaic per quarter and serves 10 m pixels. Without it the service finds no item table, falls back
+to the collection's `overview.tif`, and serves a blurred global raster at zoom 9.
+
+A conformant root mirror makes that worse rather than better. Its 36 rows carry `overview.tif`
+as their only raster asset, so a service that reads it builds a mosaic of 36 overviews. The
+catalog would pass the check and serve blur.
+
+The gate does not see this. `tests/test_conformance.py` runs `rashid check --no-data`, and the
+Portolan registry's own validator runs `--no-data` as well. In a checkout without the bytes,
+rashid's reader returns no locator for a data asset and reports nothing, not even a note that it
+skipped the check. Run `rashid check catalog/` against the published catalog to see the two
+findings.
+
+Tracking: the spec gap is filed against `portolan-sdi/portolan-spec`. Remove this section when a
+partitioned item mirror has a ratified role and `rashid` implements it.
 
 ## Coverage derivatives
 
@@ -75,11 +115,14 @@ nothing about the 36 partition files in that state.
 validation outright — `custom-s3` is the only type that fits a non-AWS S3-compatible endpoint).
 With it, `rashid check catalog/` (no `--no-data`) anonymously lists the bucket, actually expands
 the glob against the listing, and reports real per-partition findings: `PTL-DAT-006` (info; 4 of 4
-sampled partition files have fewer row groups than the footer check wants) and `PTL-DAT-007`
-(warning; all 36 partition files rely on native GeoParquet statistics without a bbox-covering
-column). Both are non-blocking (not error severity) and describe the published GeoParquet files'
-actual row-group and statistics layout — rewriting them is data work, not something this
-metadata-only catalog edit attempts.
+sampled partition files have fewer row groups than the footer check wants). That finding is
+non-blocking and describes the published files' actual row-group layout. Rewriting them is data
+work, not something a metadata edit attempts.
+
+`PTL-DAT-007` is an error, not a warning, and an earlier revision of this file said otherwise.
+It does not report against this catalog, because the reshaped Parquet files carry a `bbox`
+covering. Do not read the earlier sentence as a general statement that both findings are
+non-blocking.
 
 Falsified before trusting it: pointing `partition:glob` at a pattern that cannot match
 (`quarter=*/no-such-file-*.parquet`) still lists the 148 objects under the prefix and reports
