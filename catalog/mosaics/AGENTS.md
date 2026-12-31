@@ -118,7 +118,32 @@ Use the identifier appropriate to the join.
 Rows in each quarter's index are sorted by `_tile`, `datetime`, and `_subtile`.
 The collection's `partition:glob` and `table:columns` describe the paths and columns.
 Check the collection's registered partitions before selecting a quarter.
-No item-index query is documented here until it has been run against the published files.
+
+The collection's `items` asset names one quarter's index, the newest. An asset names one file, so
+it cannot name all 36. Read another quarter by substituting its label for the `quarter=` segment
+of the href. `cube:dimensions.time.values` lists the 36 labels in calendar order.
+
+```sql
+-- the href the collection registers. 29,738 rows on 2026-12-31, read in 2.9 s
+SELECT count(*) FROM read_parquet(
+  'https://data.source.coop/tge-labs/sentinel-2-quarterly-cloudless-mosaics/mosaics/quarter=2025.Q4/items.parquet'
+);
+```
+
+Read several quarters with a list of hrefs. Ask for `filename` to keep the quarter of each row.
+
+```sql
+-- 2017.Q1 gives 27,491 rows and 2025.Q4 gives 29,738. Read in 1.1 s on 2026-12-31
+SELECT regexp_extract(filename, 'quarter=([0-9.Q]+)', 1) AS quarter, count(*) AS items
+FROM read_parquet([
+  'https://data.source.coop/tge-labs/sentinel-2-quarterly-cloudless-mosaics/mosaics/quarter=2017.Q1/items.parquet',
+  'https://data.source.coop/tge-labs/sentinel-2-quarterly-cloudless-mosaics/mosaics/quarter=2025.Q4/items.parquet'
+], filename=true)
+GROUP BY 1 ORDER BY 1;
+```
+
+DuckDB does not expand a glob over `https://`. Use the list form above, or read the `s3://`
+`partition:glob` with credentials for that endpoint.
 
 ## Raster interpretation
 
